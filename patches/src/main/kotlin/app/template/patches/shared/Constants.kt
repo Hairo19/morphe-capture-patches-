@@ -10,7 +10,7 @@ object Constants {
         name = "Messenger",
         packageName = "com.facebook.orca",
         apkFileType = ApkFileType.APK,
-        appIconColor = 0xFF1877F2.toInt(),
+        appIconColor = 0x1877F2,
         targets = listOf(
             AppTarget(
                 version = "591.1.0.72.94",
