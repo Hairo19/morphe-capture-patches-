@@ -7,6 +7,7 @@ import app.morphe.patcher.util.addInstructionsAtControlFlowLabel
 import app.template.patches.shared.Constants.COMPATIBILITY_MESSENGER
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 // Load the runtime extension before injecting calls to MusicCaptureLogger.
@@ -19,7 +20,7 @@ private val musicCaptureExtension = patch(
 @Suppress("unused", "DEPRECATION")
 val messengerMusicCaptureFingerprints = bytecodePatch(
     name = "Messenger Music Capture",
-    description = "Appends outgoing music-sticker XMA and music-picker search parameters to the Downloads capture log.",
+    description = "Captures music-picker searches, song details, parsed song data, sender inputs and outgoing music-sticker XMA.",
     default = true
 ) {
     compatibleWith(COMPATIBILITY_MESSENGER)
@@ -28,7 +29,7 @@ val messengerMusicCaptureFingerprints = bytecodePatch(
     execute {
         val logger = "Lapp/template/extension/MusicCaptureLogger;"
 
-        // Outgoing music sticker: the serialized XMA JSON is v38 immediately after C1AM.A0t.
+        // Outgoing music sticker: serialized XMA JSON is v38 immediately after C1AM.A0t.
         val stickerMatch = OutgoingMusicStickerFingerprint.match(classDefBy("LX/2Ix;"))
         val stickerMethod = stickerMatch.method
         val stickerInstructions = stickerMethod.implementation?.instructions
@@ -53,7 +54,7 @@ val messengerMusicCaptureFingerprints = bytecodePatch(
             """.trimIndent()
         )
 
-        // Fresh search path. p3=query, p2=product, p5=page size, p6 selects this.A07 as cursor.
+        // Music-picker search. p3=query, p2=product, p5=page size, p6 selects this.A07 cursor.
         val searchMatch = MusicSearchFingerprint.match(classDefBy(
             "Lcom/facebook/presence/note/music/musicpicker/fetcher/MusicListGraphQLOptimalFetcher;"
         ))
@@ -77,6 +78,76 @@ val messengerMusicCaptureFingerprints = bytecodePatch(
                 iget-object t3, t3, Lcom/facebook/presence/note/music/musicpicker/fetcher/MusicListGraphQLOptimalFetcher;->A07:Ljava/lang/String;
                 :music_capture_cursor_ready
                 invoke-static/range {t0 .. t3}, $logger->logSearch(Ljava/lang/String;Ljava/lang/String;ILjava/lang/String;)V
+            """.trimIndent()
+        )
+
+        // Song-details request. Log only the initial request path, before singletonList(songId).
+        val detailsMatch = MusicSongDetailsFingerprint.match(classDefBy(
+            "Lcom/facebook/xapp/messaging/feature/music/xma/datasource/MusicSongDetailsDataSourceImpl;"
+        ))
+        val detailsMethod = detailsMatch.method
+        val detailsInstructions = detailsMethod.implementation?.instructions
+            ?: error("Song-details method has no implementation")
+        // This instance method has seven incoming registers including `this`;
+        // p5 therefore maps to registerCount - 2.
+        val detailsSongIdRegister = detailsMethod.implementation!!.registerCount - 2
+        val detailsIndex = detailsInstructions.indexOfFirst { instruction ->
+            if (instruction.opcode != Opcode.INVOKE_STATIC_RANGE) false
+            else {
+                val range = instruction as? RegisterRangeInstruction
+                val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+                range?.startRegister == detailsSongIdRegister &&
+                    range.registerCount == 1 &&
+                    reference?.definingClass == "Ljava/util/Collections;" &&
+                    reference.name == "singletonList"
+            }
+        }
+        check(detailsIndex >= 0) {
+            "Could not locate Collections.singletonList(p5 songId) in song-details method"
+        }
+        detailsMethod.addInstructionsAtControlFlowLabel(
+            detailsIndex,
+            """
+                move-object t0, p3
+                move-object t1, p4
+                move-object t2, p5
+                invoke-static {t0, t1, t2}, $logger->logSongDetailsRequest(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+            """.trimIndent()
+        )
+
+        // MusicData is constructed for both picker search results and song-details results.
+        val dataMatch = MusicDataFingerprint.match(classDefBy(
+            "Lcom/facebook/presence/note/music/musicpicker/model/MusicData;"
+        ))
+        val dataMethod = dataMatch.method
+        val dataInstructions = dataMethod.implementation?.instructions
+            ?: error("MusicData constructor has no implementation")
+        val dataReturnIndex = dataInstructions.indexOfLast {
+            it.opcode == Opcode.RETURN_VOID
+        }
+        check(dataReturnIndex >= 0) { "Could not locate MusicData constructor return" }
+        dataMethod.addInstructionsAtControlFlowLabel(
+            dataReturnIndex,
+            """
+                move-object t0, p0
+                invoke-static {t0}, $logger->logMusicData(Ljava/lang/Object;)V
+            """.trimIndent()
+        )
+
+        // Sender inputs. The logger intentionally excludes R3O.A01 (ThreadKey).
+        val senderMatch = MusicSenderFingerprint.match(classDefBy(
+            "Lcom/facebook/messaging/music/xma/sender/msgr/MsgrMusicXmaSender;"
+        ))
+        val senderMethod = senderMatch.method
+        val senderInstructions = senderMethod.implementation?.instructions
+            ?: error("Music sender method has no implementation")
+        check(senderInstructions.isNotEmpty()) { "Music sender method is empty" }
+        senderMethod.addInstructionsAtControlFlowLabel(
+            0,
+            """
+                move-object t0, p0
+                move-object t1, p2
+                invoke-static {t0, t1}, $logger->logSender(Ljava/lang/Object;Ljava/lang/String;)V
             """.trimIndent()
         )
     }
