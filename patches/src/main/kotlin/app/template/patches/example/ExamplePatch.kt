@@ -2,11 +2,19 @@ package app.template.patches.example
 
 import com.android.tools.smali.dexlib2.Opcode
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.addInstructionsAtControlFlowLabel
 import app.template.patches.shared.Constants.COMPATIBILITY_MESSENGER
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+
+// Load the runtime extension before injecting calls to MusicCaptureLogger.
+private val musicCaptureExtension = patch(
+    description = "Load Messenger music capture logger"
+) {
+    extendWith("extensions/extension.mpe")
+}
 
 @Suppress("unused", "DEPRECATION")
 val messengerMusicCaptureFingerprints = bytecodePatch(
@@ -15,6 +23,7 @@ val messengerMusicCaptureFingerprints = bytecodePatch(
     default = true
 ) {
     compatibleWith(COMPATIBILITY_MESSENGER)
+    dependsOn(musicCaptureExtension)
 
     execute {
         val logger = "Lapp/template/extension/MusicCaptureLogger;"
