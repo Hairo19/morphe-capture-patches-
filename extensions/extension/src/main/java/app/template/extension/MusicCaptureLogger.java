@@ -89,6 +89,35 @@ public final class MusicCaptureLogger {
         append("MUSIC_STICKER_SENDER", payload.toString());
     }
 
+
+    /** Captures callback inputs immediately before native Mailbox dispatch. */
+    public static void logMailboxDispatch(Object callback) {
+        if (callback == null) {
+            append("MAILBOX_MUSIC_DISPATCH", "callback=null");
+            return;
+        }
+
+        StringBuilder payload = new StringBuilder("selector=0x10");
+        String[] names = {
+            "A00", "A01", "A02", "A03", "A04", "A05",
+            "A06", "A07", "A08", "A09", "A0A", "A0B",
+            "A0C", "A0D", "A0E", "A0F", "A0G", "A0H",
+            "A0I", "A0J", "A0K", "A0L", "A0M", "A0N", "A0O"
+        };
+
+        for (String name : names) {
+            try {
+                Field field = callback.getClass().getField(name);
+                Object value = field.get(callback);
+                payload.append('\t').append(name).append('=')
+                        .append(safe(String.valueOf(value)));
+            } catch (Throwable failure) {
+                payload.append('\t').append(name).append("=<unavailable>");
+            }
+        }
+        append("MAILBOX_MUSIC_DISPATCH", payload.toString());
+    }
+
     private static String safe(String value) {
         if (value == null) return "null";
         return value.replace("\r", "\\r")

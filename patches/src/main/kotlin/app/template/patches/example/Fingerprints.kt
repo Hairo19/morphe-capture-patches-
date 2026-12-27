@@ -79,3 +79,11 @@ object MusicSenderFingerprint : Fingerprint(
         "Ljava/lang/String;"
     )
 )
+
+
+object MailboxDispatchFingerprint : Fingerprint(
+    definingClass = "LX/3vR;",
+    name = "onCompletion",
+    returnType = "V",
+    parameters = listOf("Ljava/lang/Object;")
+)

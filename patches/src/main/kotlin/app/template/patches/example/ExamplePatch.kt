@@ -150,5 +150,37 @@ val messengerMusicCaptureFingerprints = bytecodePatch(
                 invoke-static {t0, t1}, $logger->logSender(Ljava/lang/Object;Ljava/lang/String;)V
             """.trimIndent()
         )
+
+        // Capture Java-side Mailbox callback fields before native dispatch.
+        val mailboxMatch = MailboxDispatchFingerprint.match(classDefBy("LX/3vR;"))
+        val mailboxMethod = mailboxMatch.method
+        val mailboxInstructions = mailboxMethod.implementation?.instructions
+            ?: error("Mailbox callback has no implementation")
+
+        val dispatchIndex = mailboxInstructions.indexOfFirst { instruction ->
+            if (instruction.opcode != Opcode.INVOKE_STATIC_RANGE) false
+            else {
+                val range = instruction as? RegisterRangeInstruction
+                val reference = (instruction as? ReferenceInstruction)
+                    ?.reference as? MethodReference
+                range?.startRegister == 16 &&
+                    range.registerCount == 45 &&
+                    reference?.definingClass == "Lcom/facebook/core/mca/MailboxCoreJNI;" &&
+                    reference.name == "dispatchVIIIJOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOZ"
+            }
+        }
+
+        check(dispatchIndex >= 0) {
+            "Could not locate native Mailbox music dispatch"
+        }
+
+        mailboxMethod.addInstructionsAtControlFlowLabel(
+            dispatchIndex,
+            """
+                move-object t0, p0
+                invoke-static {t0}, $logger->logMailboxDispatch(Ljava/lang/Object;)V
+            """.trimIndent()
+        )
+
     }
 }
