@@ -179,6 +179,10 @@ val messengerMusicCaptureFingerprints = bytecodePatch(
             """
                 move-object t0, p0
                 invoke-static {t0}, $logger->logMailboxDispatch(Ljava/lang/Object;)V
+                move-object t0, v22
+                move-object t1, v59
+                const/16 t2, 0x10
+                invoke-static {t0, t1, t2}, $logger->logMailboxDispatchBoundary(Ljava/lang/Object;Ljava/lang/Object;I)V
             """.trimIndent()
         )
 

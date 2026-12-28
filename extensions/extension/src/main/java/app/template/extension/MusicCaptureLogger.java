@@ -148,4 +148,18 @@ public final class MusicCaptureLogger {
             }
         }
     }
+
+    public static void logMailboxDispatchBoundary(
+            Object mailbox,
+            Object notificationScope,
+            int selector
+    ) {
+        String payload =
+            "selector=0x" + Integer.toHexString(selector)
+            + "\tmailbox=" + safe(String.valueOf(mailbox))
+            + "\tnotificationScope=" + safe(String.valueOf(notificationScope));
+
+        append("MAILBOX_MUSIC_DISPATCH_BOUNDARY", payload);
+    }
+
 }
