@@ -19,38 +19,66 @@ public final class AvatarGifOverride {
 
     private AvatarGifOverride() { }
 
-    private static synchronized void writeLog(Context context, String message) {
-        String line = new SimpleDateFormat(
+    private static String timestamp() {
+        return new SimpleDateFormat(
                 "yyyy-MM-dd HH:mm:ss.SSS", Locale.US
-        ).format(new Date()) + " | " + message + "\n";
+        ).format(new Date());
+    }
 
+    private static void append(File file, String line) throws IOException {
+        File parent = file.getParentFile();
+
+        if (parent != null && !parent.exists() && !parent.mkdirs()) {
+            throw new IOException("Cannot create directory: " + parent);
+        }
+
+        try (FileWriter writer = new FileWriter(file, true)) {
+            writer.write(line);
+            writer.flush();
+        }
+    }
+
+    private static synchronized void writeLog(Context context, String message) {
+        String line = timestamp() + " | " + message + "\n";
         Log.i(TAG, message);
 
+        File downloads = Environment.getExternalStoragePublicDirectory(
+                Environment.DIRECTORY_DOWNLOADS);
+        File publicLog = new File(
+                new File(downloads, DIRECTORY), "avatar-override.log");
+
         try {
-            File downloads = Environment.getExternalStoragePublicDirectory(
-                    Environment.DIRECTORY_DOWNLOADS);
-            File folder = new File(downloads, DIRECTORY);
-
-            if (!folder.exists() && !folder.mkdirs()) {
-                Log.e(TAG, "Cannot create log directory: " + folder);
-                return;
-            }
-
-            File logFile = new File(folder, "avatar-override.log");
-
-            try (FileWriter writer = new FileWriter(logFile, true)) {
-                writer.write(line);
-                writer.flush();
-            }
-
-        } catch (IOException | RuntimeException error) {
-            Log.e(TAG, "Could not write diagnostic log", error);
+            append(publicLog, line);
+        } catch (Exception error) {
+            Log.e(TAG, "Downloads log failed: " + error);
         }
+
+        try {
+            File appDirectory = context.getExternalFilesDir(null);
+
+            if (appDirectory == null) {
+                throw new IOException("getExternalFilesDir returned null");
+            }
+
+            File appLog = new File(appDirectory, "avatar-override.log");
+            append(appLog, line);
+        } catch (Exception error) {
+            Log.e(TAG, "App-specific log failed: " + error);
+        }
+    }
+
+    public static void logEntry(Context context) {
+        if (context == null) {
+            Log.e(TAG, "METHOD ENTRY | context is NULL");
+            return;
+        }
+
+        writeLog(context, "METHOD ENTRY | AvatarPowerUpDecoration.A00 reached");
     }
 
     public static Uri override(Context context, Enum<?> effect, Uri original) {
         if (context == null) {
-            Log.e(TAG, "override called with null context");
+            Log.e(TAG, "override() called with NULL context");
             return original;
         }
 

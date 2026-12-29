@@ -35,6 +35,13 @@ val messengerAvatarGifOverride = bytecodePatch(
         val instructions = method.implementation?.instructions
             ?: error("AvatarPowerUpDecoration method has no implementation")
 
+        // Diagnostic at method entry, before Messenger's early-return checks.
+        method.addInstructionsAtControlFlowLabel(
+            0,
+            "iget-object v0, p3, LX/1X0;->A0B:Landroid/content/Context;\n" +
+            "invoke-static {v0}, Lapp/template/extension/AvatarGifOverride;->logEntry(Landroid/content/Context;)V"
+        )
+
         val effectIndex = instructions.indexOfFirst { instruction ->
             if (instruction.opcode != Opcode.MOVE_RESULT_OBJECT ||
                 (instruction as? OneRegisterInstruction)?.registerA != 5
