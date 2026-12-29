@@ -1,3 +1,9 @@
+## [1.0.1](https://github.com/Hairo19/morphe-capture-patches-/compare/v1.0.0...v1.0.1) (2026-12-29)
+
+### 🐛 Bug Fixes
+
+* use reliable file output for avatar diagnostics ([e833f5f](https://github.com/Hairo19/morphe-capture-patches-/commit/e833f5f875c694e34c7ab351d4d5720bae1cbc72))
+
 ## 1.0.0 (2026-12-29)
 
 ### ✨ New Features
