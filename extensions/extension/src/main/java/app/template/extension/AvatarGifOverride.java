@@ -6,8 +6,8 @@ import android.os.Environment;
 import android.util.Log;
 
 import java.io.File;
-import java.io.FileWriter;
-import java.io.IOException;
+import java.io.FileOutputStream;
+import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
@@ -16,78 +16,58 @@ public final class AvatarGifOverride {
 
     private static final String TAG = "AvatarGifOverride";
     private static final String DIRECTORY = "MessengerAvatarEffects";
+    private static final Object LOCK = new Object();
 
     private AvatarGifOverride() { }
 
-    private static String timestamp() {
-        return new SimpleDateFormat(
-                "yyyy-MM-dd HH:mm:ss.SSS", Locale.US
-        ).format(new Date());
-    }
+    private static void writeLog(String message) {
+        synchronized (LOCK) {
+            try {
+                File downloads = Environment.getExternalStoragePublicDirectory(
+                        Environment.DIRECTORY_DOWNLOADS);
+                File directory = new File(downloads, DIRECTORY);
 
-    private static void append(File file, String line) throws IOException {
-        File parent = file.getParentFile();
+                if (!directory.exists() && !directory.mkdirs()
+                        && !directory.isDirectory()) {
+                    throw new IllegalStateException(
+                            "Cannot create " + directory);
+                }
 
-        if (parent != null && !parent.exists() && !parent.mkdirs()) {
-            throw new IOException("Cannot create directory: " + parent);
-        }
+                File log = new File(directory, "avatar-override.log");
 
-        try (FileWriter writer = new FileWriter(file, true)) {
-            writer.write(line);
-            writer.flush();
-        }
-    }
+                String timestamp = new SimpleDateFormat(
+                        "yyyy-MM-dd'T'HH:mm:ss.SSSZ",
+                        Locale.US
+                ).format(new Date());
 
-    private static synchronized void writeLog(Context context, String message) {
-        String line = timestamp() + " | " + message + "\n";
-        Log.i(TAG, message);
+                String line = timestamp + "\t" + message + "\n";
 
-        File downloads = Environment.getExternalStoragePublicDirectory(
-                Environment.DIRECTORY_DOWNLOADS);
-        File publicLog = new File(
-                new File(downloads, DIRECTORY), "avatar-override.log");
+                try (FileOutputStream stream =
+                             new FileOutputStream(log, true)) {
+                    stream.write(line.getBytes(StandardCharsets.UTF_8));
+                    stream.flush();
+                }
 
-        try {
-            append(publicLog, line);
-        } catch (Exception error) {
-            Log.e(TAG, "Downloads log failed: " + error);
-        }
-
-        try {
-            File appDirectory = context.getExternalFilesDir(null);
-
-            if (appDirectory == null) {
-                throw new IOException("getExternalFilesDir returned null");
+                Log.i(TAG, "Saved: " + message);
+            } catch (Throwable failure) {
+                Log.e(TAG, "Could not append avatar log", failure);
             }
-
-            File appLog = new File(appDirectory, "avatar-override.log");
-            append(appLog, line);
-        } catch (Exception error) {
-            Log.e(TAG, "App-specific log failed: " + error);
         }
     }
 
     public static void logEntry(Context context) {
-        if (context == null) {
-            Log.e(TAG, "METHOD ENTRY | context is NULL");
-            return;
-        }
-
-        writeLog(context, "METHOD ENTRY | AvatarPowerUpDecoration.A00 reached");
+        writeLog("METHOD_ENTRY | AvatarPowerUpDecoration.A00 reached"
+                + " | context=" + (context == null ? "null"
+                : context.getClass().getName()));
     }
 
     public static Uri override(Context context, Enum<?> effect, Uri original) {
-        if (context == null) {
-            Log.e(TAG, "override() called with NULL context");
-            return original;
-        }
-
-        writeLog(context, "override() CALLED | effect="
+        writeLog("OVERRIDE_CALLED | effect="
                 + (effect == null ? "null" : effect.name())
                 + " | original=" + original);
 
-        if (effect == null) {
-            writeLog(context, "Returning original: effect is null");
+        if (context == null || effect == null) {
+            writeLog("RETURN_ORIGINAL | context or effect is null");
             return original;
         }
 
@@ -107,33 +87,31 @@ public final class AvatarGifOverride {
                 filename = "avatar_cry.gif";
                 break;
             default:
-                writeLog(context, "UNKNOWN EFFECT NAME: " + effect.name());
+                writeLog("UNKNOWN_EFFECT | " + effect.name());
                 return original;
         }
 
         try {
             File downloads = Environment.getExternalStoragePublicDirectory(
                     Environment.DIRECTORY_DOWNLOADS);
-            File gif = new File(
-                    new File(downloads, DIRECTORY), filename);
+            File gif = new File(new File(downloads, DIRECTORY), filename);
 
-            writeLog(context, "Checking GIF: " + gif.getAbsolutePath()
+            writeLog("CHECK_GIF | path=" + gif.getAbsolutePath()
                     + " | exists=" + gif.exists()
-                    + " | isFile=" + gif.isFile()
                     + " | readable=" + gif.canRead()
                     + " | size=" + gif.length());
 
             if (!gif.isFile() || !gif.canRead() || gif.length() <= 0) {
-                writeLog(context, "GIF unavailable; returning original URI");
+                writeLog("RETURN_ORIGINAL | GIF unavailable");
                 return original;
             }
 
             Uri replacement = Uri.fromFile(gif);
-            writeLog(context, "RETURNING REPLACEMENT: " + replacement);
+            writeLog("RETURN_REPLACEMENT | " + replacement);
             return replacement;
 
-        } catch (RuntimeException error) {
-            writeLog(context, "OVERRIDE ERROR: " + error);
+        } catch (Throwable failure) {
+            writeLog("OVERRIDE_ERROR | " + failure);
             return original;
         }
     }
