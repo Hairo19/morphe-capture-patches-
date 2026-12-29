@@ -1,5 +1,152 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
-  "version": "0.0.0",
-  "patches": []
+  "version": "1.0.0",
+  "patches": [
+    {
+      "name": "Clone install under another package name",
+      "description": "Installs a second copy of Messenger beside the first, with its own app name. Push notifications may not reach the copy. Pick it in Morphe Manager's Expert mode. Works as soon as you patch it in, with no switch.",
+      "default": false,
+      "category": "Fixes",
+      "compatiblePackages": [
+        {
+          "packageName": "com.facebook.orca",
+          "name": "Messenger",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#0084FF",
+          "signatures": [
+            "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1",
+            "911d604446084ca7f4760b775bfc160fa8702441240a7258645d7a72c4312d27"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "591.1.0.72.94",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": "Stock builds 348119478, 348119480, 348119483, 348119484, 348119485, 348119494, 348119500, 348119501, 348119511, 348119513, 348119515, 348119517, 348119518, 348119547, 348119550, 348119552, 348119553, 348119568, 348119570, 348119571, 348119572, 348119575 and 348119580; checked again during patching"
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "packageName",
+          "title": "Package name",
+          "description": "The copy's unique app ID, like com.facebook.orca.hush. Use words joined by dots, each starting with a letter. It can't match Messenger or another Meta app.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "com.facebook.orca.hush",
+          "values": null
+        },
+        {
+          "key": "cloneAppName",
+          "title": "App name",
+          "description": "The name shown under the copy's home screen icon. Up to 40 characters, starting with a letter or number.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "Messenger Clone",
+          "values": null
+        },
+        {
+          "key": "cloneFacebookPackage",
+          "title": "Facebook package to open",
+          "description": "Which Facebook app Messenger opens profiles and other links in. Leave com.facebook.katana for the regular app, or put in a Facebook clone's ID. HushFacebook's clone is com.facebook.katana.hush unless you renamed it. Sign-in and account sharing keep using the regular app.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "com.facebook.katana",
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Install beside Meta apps",
+      "description": "Lets your patched Messenger install next to Facebook and other Meta apps. Without it, the apps can clash over shared permissions and the install can stop at a blank screen. Works as soon as you patch it in, with no switch.",
+      "default": true,
+      "category": "Fixes",
+      "compatiblePackages": [
+        {
+          "packageName": "com.facebook.orca",
+          "name": "Messenger",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#0084FF",
+          "signatures": [
+            "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1",
+            "911d604446084ca7f4760b775bfc160fa8702441240a7258645d7a72c4312d27"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "591.1.0.72.94",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": "Stock builds 348119478, 348119480, 348119483, 348119484, 348119485, 348119494, 348119500, 348119501, 348119511, 348119513, 348119515, 348119517, 348119518, 348119547, 348119550, 348119552, 348119553, 348119568, 348119570, 348119571, 348119572, 348119575 and 348119580; checked again during patching"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Messenger Avatar GIF Override",
+      "description": "Replaces Messenger avatar power-up GIFs with files stored in Downloads.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.facebook.orca",
+          "name": "Messenger",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1877F2",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "591.1.0.72.94",
+              "versionCodes": {
+                "ARMEABI_V7A": 348119580
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Messenger Music Capture",
+      "description": "Captures music-picker searches, song details, parsed song data, sender inputs and outgoing music-sticker XMA.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.facebook.orca",
+          "name": "Messenger",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1877F2",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "591.1.0.72.94",
+              "versionCodes": {
+                "ARMEABI_V7A": 348119580
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    }
+  ]
 }
