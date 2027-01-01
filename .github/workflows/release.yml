@@ -59,7 +59,7 @@ jobs:
         run: ./gradlew clean :patches:buildAndroid --no-daemon
 
       - name: Upload compiled Morphe patch
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: Morphe-Messenger-Patches
           path: patches/build/libs/*.mpp
